@@ -39,7 +39,7 @@
   ],
   "mounts": [
     "source=/tmp/.X11-unix,target=/tmp/.X11-unix,type=bind,consistency=cached",
-    "source=/dev/dri,target=/dev/dri,type=bind,consistency=cached"
+    //"source=/dev/dri,target=/dev/dri,type=bind,consistency=cached"
   ],
   "remoteUser": "ros_user",
   "postCreateCommand": ". /opt/ros/jazzy/setup.sh && sudo apt-get update && rosdep update --rosdistro=jazzy && rosdep install --from-paths src --ignore-src -r -y --rosdistro=jazzy && (rm -rf build/ install/ log/ || true) && colcon build --symlink-install",
