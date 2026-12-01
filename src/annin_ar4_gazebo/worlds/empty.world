@@ -329,5 +329,20 @@
       </link>
     </model>
 
+    <include>
+      <uri>model://mustard</uri>
+      <pose>-0.7 -0.15 0.08 0 0 0</pose>
+    </include>
+ 
+    <include>
+      <uri>model://cheezit_big_original</uri>
+      <pose>-0.64 -0.23 0.13 1.571 0 0</pose>
+    </include>
+ 
+    <include>
+      <uri>model://cardboard_box</uri>
+      <pose>-0.65 -0.60 0.15 0 0 0.5</pose>
+    </include>
+
   </world>
 </sdf>

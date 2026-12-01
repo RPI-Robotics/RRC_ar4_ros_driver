@@ -19,7 +19,7 @@
         <pose>0 0 0 0 0 0 </pose>
         <geometry>
           <mesh>
-            <uri>model://cheezit_big_original/meshes/cheezit_big_original.dae</uri>
+            <uri>cheezit_big_original/meshes/cheezit_big_original.dae</uri>
           </mesh>
         </geometry>
       </visual>
@@ -29,7 +29,7 @@
         <pose>0 0 0 0 0 0</pose>
         <geometry>
           <mesh>
-            <uri>model://cheezit_big_original/meshes/cheezit_big_original.dae</uri>
+            <uri>cheezit_big_original/meshes/cheezit_big_original.dae</uri>
           </mesh>
         </geometry>
         <surface>

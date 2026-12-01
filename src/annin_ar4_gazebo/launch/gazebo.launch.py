@@ -3,7 +3,7 @@ import tempfile
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument
+from launch.actions import DeclareLaunchArgument, SetEnvironmentVariable
 from launch.actions import IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitution import Substitution
@@ -121,7 +121,7 @@ def generate_launch_description():
     gazebo_bridge = Node(
         package='ros_gz_bridge',
         executable='parameter_bridge',
-        arguments=["/clock@rosgraph_msgs/msg/Clock[ignition.msgs.Clock"],
+        arguments=["/clock@rosgraph_msgs/msg/Clock[ignition.msgs.Clock","/d435/points@sensor_msgs/msg/PointCloud2[gz.msgs.PointCloudPacked"],
         output='screen')
 
     gazebo = IncludeLaunchDescription(
@@ -140,9 +140,13 @@ def generate_launch_description():
         arguments=["-name", ar_model_config, "-topic", "robot_description"],
         output="screen",
     )
-
+    models_path =  os.path.join(get_package_share_directory('annin_ar4_gazebo'),
+                        'models')
+    resource_path = SetEnvironmentVariable('GZ_SIM_RESOURCE_PATH', models_path)
+    
     return LaunchDescription([
-        ar_model_arg,
+        resource_path,
+        ar_model_arg, 
         tf_prefix_arg,
         gazebo_bridge,
         gazebo,

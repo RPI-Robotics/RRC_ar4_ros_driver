@@ -36,13 +36,13 @@
 
     <visual>
         <geometry>
-            <box size="0.09 0.025 0.025"/>
+            <box size="0.025 0.09 0.025"/>
         </geometry>
     </visual>
 
     <collision>
         <geometry>
-            <box size="0.09 0.025 0.025"/>
+            <box size="0.025 0.09 0.025"/>
         </geometry>
     </collision>
 
@@ -61,7 +61,7 @@
 </link>
 <joint name="${tf_prefix}d435_mount_joint" type="fixed">
 
-    <origin xyz="0 0 0.050" rpy="-1.5708 0 0"/>
+    <origin xyz="0 0 0.050" rpy="0 0 -1.5708"/>
 
     <parent link="${tf_prefix}gripper_base_link"/>
     <child link="${tf_prefix}d435_link"/>
