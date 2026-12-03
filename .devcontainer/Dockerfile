@@ -13,6 +13,7 @@ RUN apt-get update && apt-get full-upgrade -y && apt-get install -y \
   ros-jazzy-controller-manager \
   ros-jazzy-moveit \
   ros-jazzy-moveit-py \
+  ros-jazzy-moveit-ros-perception \
   ros-jazzy-rmw-cyclonedds-cpp \
   && ldconfig \
   && rm -rf /var/lib/apt/lists/*

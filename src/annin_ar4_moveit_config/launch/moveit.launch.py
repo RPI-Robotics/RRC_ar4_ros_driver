@@ -138,6 +138,9 @@ def generate_launch_description():
                                    "config/ompl_planning.yaml")
     pilz_planning_yaml = load_yaml("annin_ar4_moveit_config",
                                    "config/pilz_planning.yaml")
+    
+    sensor_config = load_yaml("annin_ar4_moveit_config",
+                              "config/3d_sensors.yaml")
     planning_pipeline_config = {
         "default_planning_pipeline": "ompl",
         "planning_pipelines": ["ompl", "pilz"],
@@ -189,6 +192,7 @@ def generate_launch_description():
             trajectory_execution,
             moveit_controller_manager,
             moveit_controllers,
+            sensor_config,
             planning_scene_monitor_parameters,
             {
                 "use_sim_time": use_sim_time
