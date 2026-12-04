@@ -1,0 +1,24 @@
+octomap_frame: world
+octomap_resolution: 0.02
+
+sensors:
+  - d435_depth
+
+d435_depth:
+  sensor_plugin: occupancy_map_monitor/DepthImageOctomapUpdater
+
+  image_topic: /d435/depth_image
+
+  queue_size: 5
+
+  near_clipping_plane_distance: 0.175
+  far_clipping_plane_distance: 3.0
+
+  shadow_threshold: 0.2
+
+  padding_scale: 1.0
+  padding_offset: 0.02
+
+  max_update_rate: 2.0
+
+  filtered_cloud_topic: /d435/filtered_points

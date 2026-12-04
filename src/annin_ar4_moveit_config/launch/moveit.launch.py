@@ -140,7 +140,7 @@ def generate_launch_description():
                                    "config/pilz_planning.yaml")
     
     sensor_config = load_yaml("annin_ar4_moveit_config",
-                              "config/3d_sensors.yaml")
+                              "config/d435_DI.yaml")
     planning_pipeline_config = {
         "default_planning_pipeline": "ompl",
         "planning_pipelines": ["ompl", "pilz"],

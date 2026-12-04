@@ -121,7 +121,19 @@ def generate_launch_description():
     gazebo_bridge = Node(
         package='ros_gz_bridge',
         executable='parameter_bridge',
-        arguments=["/clock@rosgraph_msgs/msg/Clock[ignition.msgs.Clock","/d435/points@sensor_msgs/msg/PointCloud2[gz.msgs.PointCloudPacked"],
+        arguments=["/clock@rosgraph_msgs/msg/Clock[ignition.msgs.Clock"],
+        output='screen')
+    
+    d435_bridge = Node(
+        package='ros_gz_bridge',
+        executable='parameter_bridge',
+        name='d435_bridge',
+        parameters=[
+            {
+                'config_file': os.path.join(get_package_share_directory('annin_ar4_gazebo'),'config', 'd435_bridge.yaml'),
+                'use_sim_time': True
+            }
+        ],
         output='screen')
 
     gazebo = IncludeLaunchDescription(
@@ -149,6 +161,7 @@ def generate_launch_description():
         ar_model_arg, 
         tf_prefix_arg,
         gazebo_bridge,
+        d435_bridge,
         gazebo,
         gazebo_spawn_robot,
         robot_state_publisher_node,
