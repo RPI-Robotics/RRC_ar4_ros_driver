@@ -51,6 +51,10 @@ def generate_launch_description():
                                           default_value="",
                                           description="Prefix for AR4 tf_tree")
     tf_prefix = LaunchConfiguration("tf_prefix")
+    world_arg = DeclareLaunchArgument("world", 
+                                       default_value="empty.world",
+                                       description="world file to run")
+    world_config = LaunchConfiguration("world")
 
     initial_joint_controllers = ControllerConfigSubstitution(
         PathJoinSubstitution([
@@ -114,8 +118,11 @@ def generate_launch_description():
     )
 
     # Gazebo nodes
-    world = os.path.join(get_package_share_directory('annin_ar4_gazebo'),
-                         'worlds', 'empty.world')
+    world = PathJoinSubstitution([
+        FindPackageShare("annin_ar4_gazebo"),
+        "worlds",
+        world_config,
+    ])
 
     # Bridge
     gazebo_bridge = Node(
@@ -140,8 +147,8 @@ def generate_launch_description():
         PythonLaunchDescriptionSource(
             [FindPackageShare("ros_gz_sim"), "/launch", "/gz_sim.launch.py"]),
         launch_arguments={
-            'gz_args':
-            f'-r -v 4 --physics-engine gz-physics-bullet-featherstone-plugin {world}',
+            'gz_args': [
+            '-r -v 4 --physics-engine gz-physics-bullet-featherstone-plugin ', world],
             'on_exit_shutdown': 'True'
         }.items())
 
@@ -160,6 +167,7 @@ def generate_launch_description():
         resource_path,
         ar_model_arg, 
         tf_prefix_arg,
+        world_arg,
         gazebo_bridge,
         d435_bridge,
         gazebo,

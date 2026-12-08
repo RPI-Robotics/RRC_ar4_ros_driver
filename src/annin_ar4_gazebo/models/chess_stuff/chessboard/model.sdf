@@ -1,0 +1,997 @@
+<?xml version="1.0"?>
+
+<sdf version="1.7">
+    <model name="chessboard">
+
+        <static>true</static>
+
+        <link name="board_link">
+
+          
+            <collision name="board_collision">
+                <pose>0 0 -0.01 0 0 0</pose>
+                <geometry>
+                    <box>
+                        <size>0.46 0.46 0.02</size>
+                    </box>
+                </geometry>
+            </collision>
+
+            <visual name="board_base">
+                <pose>0 0 -0.01 0 0 0</pose>
+                <geometry>
+                    <box>
+                        <size>0.46 0.46 0.02</size>
+                    </box>
+                </geometry>
+
+                <material>
+                    <ambient>0.35 0.20 0.10 1</ambient>
+                    <diffuse>0.35 0.20 0.10 1</diffuse>
+                </material>
+            </visual>
+            
+        <visual name="square_0_0">
+            <pose>-0.1995 -0.1995 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_1_0">
+            <pose>-0.14250000000000002 -0.1995 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_2_0">
+            <pose>-0.0855 -0.1995 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_3_0">
+            <pose>-0.0285 -0.1995 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_4_0">
+            <pose>0.0285 -0.1995 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_5_0">
+            <pose>0.0855 -0.1995 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_6_0">
+            <pose>0.14250000000000002 -0.1995 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_7_0">
+            <pose>0.1995 -0.1995 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_0_1">
+            <pose>-0.1995 -0.14250000000000002 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_1_1">
+            <pose>-0.14250000000000002 -0.14250000000000002 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_2_1">
+            <pose>-0.0855 -0.14250000000000002 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_3_1">
+            <pose>-0.0285 -0.14250000000000002 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_4_1">
+            <pose>0.0285 -0.14250000000000002 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_5_1">
+            <pose>0.0855 -0.14250000000000002 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_6_1">
+            <pose>0.14250000000000002 -0.14250000000000002 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_7_1">
+            <pose>0.1995 -0.14250000000000002 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_0_2">
+            <pose>-0.1995 -0.0855 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_1_2">
+            <pose>-0.14250000000000002 -0.0855 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_2_2">
+            <pose>-0.0855 -0.0855 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_3_2">
+            <pose>-0.0285 -0.0855 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_4_2">
+            <pose>0.0285 -0.0855 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_5_2">
+            <pose>0.0855 -0.0855 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_6_2">
+            <pose>0.14250000000000002 -0.0855 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_7_2">
+            <pose>0.1995 -0.0855 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_0_3">
+            <pose>-0.1995 -0.0285 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_1_3">
+            <pose>-0.14250000000000002 -0.0285 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_2_3">
+            <pose>-0.0855 -0.0285 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_3_3">
+            <pose>-0.0285 -0.0285 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_4_3">
+            <pose>0.0285 -0.0285 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_5_3">
+            <pose>0.0855 -0.0285 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_6_3">
+            <pose>0.14250000000000002 -0.0285 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_7_3">
+            <pose>0.1995 -0.0285 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_0_4">
+            <pose>-0.1995 0.0285 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_1_4">
+            <pose>-0.14250000000000002 0.0285 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_2_4">
+            <pose>-0.0855 0.0285 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_3_4">
+            <pose>-0.0285 0.0285 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_4_4">
+            <pose>0.0285 0.0285 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_5_4">
+            <pose>0.0855 0.0285 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_6_4">
+            <pose>0.14250000000000002 0.0285 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_7_4">
+            <pose>0.1995 0.0285 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_0_5">
+            <pose>-0.1995 0.0855 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_1_5">
+            <pose>-0.14250000000000002 0.0855 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_2_5">
+            <pose>-0.0855 0.0855 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_3_5">
+            <pose>-0.0285 0.0855 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_4_5">
+            <pose>0.0285 0.0855 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_5_5">
+            <pose>0.0855 0.0855 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_6_5">
+            <pose>0.14250000000000002 0.0855 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_7_5">
+            <pose>0.1995 0.0855 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_0_6">
+            <pose>-0.1995 0.14250000000000002 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_1_6">
+            <pose>-0.14250000000000002 0.14250000000000002 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_2_6">
+            <pose>-0.0855 0.14250000000000002 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_3_6">
+            <pose>-0.0285 0.14250000000000002 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_4_6">
+            <pose>0.0285 0.14250000000000002 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_5_6">
+            <pose>0.0855 0.14250000000000002 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_6_6">
+            <pose>0.14250000000000002 0.14250000000000002 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_7_6">
+            <pose>0.1995 0.14250000000000002 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_0_7">
+            <pose>-0.1995 0.1995 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_1_7">
+            <pose>-0.14250000000000002 0.1995 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_2_7">
+            <pose>-0.0855 0.1995 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_3_7">
+            <pose>-0.0285 0.1995 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_4_7">
+            <pose>0.0285 0.1995 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_5_7">
+            <pose>0.0855 0.1995 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_6_7">
+            <pose>0.14250000000000002 0.1995 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.85 0.85 0.85 1</ambient>
+                <diffuse>0.85 0.85 0.85 1</diffuse>
+            </material>
+        </visual>
+        
+        <visual name="square_7_7">
+            <pose>0.1995 0.1995 0.00025 0 0 0</pose>
+
+            <geometry>
+                <box>
+                    <size>0.057 0.057 0.0005</size>
+                </box>
+            </geometry>
+
+            <material>
+                <ambient>0.15 0.15 0.15 1</ambient>
+                <diffuse>0.15 0.15 0.15 1</diffuse>
+            </material>
+        </visual>
+        
+
+        </link>
+    </model>
+</sdf>

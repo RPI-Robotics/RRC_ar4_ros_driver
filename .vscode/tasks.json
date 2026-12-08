@@ -23,5 +23,19 @@
       ],
       "problemMatcher": []
     },
+    {
+      "label": "Start Chess Sim",
+      "type": "shell",
+      "command": "source install/setup.bash && ros2 launch annin_ar4_gazebo gazebo.launch.py world:=chess.world",
+      "problemMatcher": []
+    },
+    {
+      "label": "Start Chess with MoveIt",
+      "dependsOn":[
+        "Start Chess Sim",
+        "Start MoveIt"
+      ],
+      "problemMatcher": []
+    },
   ]
 }
