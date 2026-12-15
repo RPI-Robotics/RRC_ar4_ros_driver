@@ -101,6 +101,7 @@ const int encDir[NUM_MOTORS] = {-1, 1, -1, 1, 1, 1};
 
 long targetEncGoal[NUM_MOTORS] = {0, 0, 0, 0, 0, 0};
 bool goalInitialized[NUM_MOTORS] = {false, false, false, false, false, false};
+bool motorEnabled[NUM_MOTORS] = {true, true, true, true, true, true};
 
 // Custom Position Storage
 long customEncPosition[NUM_MOTORS] = {0, 0, 0, 0, 0, 0};
@@ -179,6 +180,8 @@ void setup() {
   Serial.println("  t      : Toggle Gripper between Zero and Custom position");
   Serial.println("  1 to 6 : Select Stepper J1 to J6");
   Serial.println("  7      : Select Gripper Servo (for printout / zero reset only)");
+  Serial.println("  f      : Disable selected Stepper motor");
+  Serial.println("  F      : Enable selected Stepper motor");
   Serial.println("  g      : Toggle Servo Jog Increment (1 or 10 degrees)");
   Serial.println("  s[num] : Set stepper jog step count (e.g., s800)");
   Serial.println("  v[num] : Set Max Speed steps/sec (e.g., v4000)");
@@ -269,8 +272,11 @@ void printLimitStatus() {
 }
 
 // Runs stepper i at constant homing speed in 'dir' until the sensor reaches the
-// wanted state. Returns 0 = reached, 1 = E-stop, 2 = travel limit exceeded.
+// wanted state. Returns 0 = reached, 1 = E-stop, 2 = travel limit exceeded,
+// or 3 = motor disabled.
 int runUntilLimit(int i, int dir, bool waitForTrigger) {
+  if (!motorEnabled[i]) return 3;
+
   AccelStepper& s = steppers[i];
   s.setSpeed(dir * homeSpeed);
   long start = s.currentPosition();
@@ -284,6 +290,11 @@ int runUntilLimit(int i, int dir, bool waitForTrigger) {
 }
 
 void homeMotor(int i) {
+  if (!motorEnabled[i]) {
+    Serial.println("Selected motor is disabled. Enable it before homing.");
+    return;
+  }
+
   if (pulPins[i] == -1 || encoders[i] == nullptr) {
     Serial.println("This axis cannot be homed.");
     return;
@@ -321,6 +332,8 @@ void homeMotor(int i) {
     goalInitialized[i] = true;
     if (result == 2) {
       Serial.println("HOMING FAILED: sensor not found within maxHomeSteps. Check homeDir / wiring.");
+    } else if (result == 3) {
+      Serial.println("Homing aborted: selected motor is disabled.");
     } else {
       Serial.println("Homing aborted by E-STOP.");
     }
@@ -409,13 +422,41 @@ void pollRS485() {
 // =============================================================================
 // MOTION
 // =============================================================================
+void setMotorEnabled(int motorIdx, bool enabled) {
+  if (motorIdx < 0 || motorIdx >= NUM_MOTORS) {
+    Serial.println("Motor enable setting applies only to steppers J1-J6.");
+    return;
+  }
+
+  if (motorEnabled[motorIdx] == enabled) {
+    Serial.print("J");
+    Serial.print(motorIdx + 1);
+    Serial.println(enabled ? " is already enabled." : " is already disabled.");
+    return;
+  }
+
+  motorEnabled[motorIdx] = enabled;
+  if (!enabled) {
+    steppers[motorIdx].setCurrentPosition(steppers[motorIdx].currentPosition());
+  }
+  if (encoders[motorIdx] != nullptr) {
+    targetEncGoal[motorIdx] = encoders[motorIdx]->read();
+    goalInitialized[motorIdx] = true;
+  }
+
+  Serial.print("J");
+  Serial.print(motorIdx + 1);
+  Serial.println(enabled ? " enabled." : " disabled; motion commands ignored.");
+}
+
 long predictEncoderDelta(int motorIdx, int steps, uint8_t direction) {
   int dirSign = (direction == HIGH) ? 1 : -1;
   return lround(steps * encMult[motorIdx]) * dirSign * encDir[motorIdx];
 }
 
 void stepMotorSmooth(int motorIdx, int steps, uint8_t direction) {
-  if (pulPins[motorIdx] == -1) return;
+  if (motorIdx < 0 || motorIdx >= NUM_MOTORS) return;
+  if (!motorEnabled[motorIdx] || pulPins[motorIdx] == -1) return;
   
   long stepTarget = (direction == HIGH) ? steps : -steps;
   steppers[motorIdx].move(stepTarget);
@@ -431,7 +472,7 @@ void maintainEncoderGoals() {
 
   bool movedThisCycle = false;
   for (int i = 0; i < NUM_MOTORS; i++) {
-    if (encoders[i] != nullptr && pulPins[i] != -1 && goalInitialized[i]) {
+    if (motorEnabled[i] && encoders[i] != nullptr && pulPins[i] != -1 && goalInitialized[i]) {
       long currentPos = encoders[i]->read();
       long errorTicks = targetEncGoal[i] - currentPos;
 
@@ -456,7 +497,7 @@ void maintainEncoderGoals() {
       
       stillRunning = false;
       for (int i = 0; i < NUM_MOTORS; i++) {
-        if (pulPins[i] != -1 && steppers[i].distanceToGo() != 0) {
+        if (motorEnabled[i] && pulPins[i] != -1 && steppers[i].distanceToGo() != 0) {
           steppers[i].run();
           stillRunning = true;
         }
@@ -467,6 +508,14 @@ void maintainEncoderGoals() {
 }
 
 void moveMotorWithPrediction(int motorIdx, int steps, uint8_t direction) {
+  if (motorIdx < 0 || motorIdx >= NUM_MOTORS) return;
+  if (!motorEnabled[motorIdx]) {
+    Serial.print("J");
+    Serial.print(motorIdx + 1);
+    Serial.println(" is disabled; motion command ignored.");
+    return;
+  }
+
   Encoder* enc = encoders[motorIdx];
 
   if (enc != nullptr) {
@@ -550,7 +599,7 @@ void returnToCustomPosition() {
   }
   
   for (int i = 0; i < NUM_MOTORS; i++) {
-    if (encoders[i] != nullptr) {
+    if (motorEnabled[i] && encoders[i] != nullptr) {
       targetEncGoal[i] = customEncPosition[i];
       goalInitialized[i] = true;
     }
@@ -558,7 +607,7 @@ void returnToCustomPosition() {
 
   bool movedThisCycle = false;
   for (int i = 0; i < NUM_MOTORS; i++) {
-    if (encoders[i] != nullptr && pulPins[i] != -1) {
+    if (motorEnabled[i] && encoders[i] != nullptr && pulPins[i] != -1) {
       long errorTicks = customEncPosition[i] - encoders[i]->read();
       
       if (abs(errorTicks) > goalTolerance) {
@@ -582,7 +631,7 @@ void returnToCustomPosition() {
       
       stillRunning = false;
       for (int i = 0; i < NUM_MOTORS; i++) {
-        if (pulPins[i] != -1 && steppers[i].distanceToGo() != 0) {
+        if (motorEnabled[i] && pulPins[i] != -1 && steppers[i].distanceToGo() != 0) {
           steppers[i].run();
           stillRunning = true;
         }
@@ -612,7 +661,7 @@ void returnToZero() {
   // }
 
   for (int i = 0; i < NUM_MOTORS; i++) {
-    if (encoders[i] != nullptr) {
+    if (motorEnabled[i] && encoders[i] != nullptr) {
       targetEncGoal[i] = 0;
       goalInitialized[i] = true;
     }
@@ -620,7 +669,7 @@ void returnToZero() {
 
   bool movedThisCycle = false;
   for (int i = 0; i < NUM_MOTORS; i++) {
-    if (encoders[i] != nullptr && pulPins[i] != -1) {
+    if (motorEnabled[i] && encoders[i] != nullptr && pulPins[i] != -1) {
       long errorTicks = 0 - encoders[i]->read();
       
       if (abs(errorTicks) > zeroTolerance) {
@@ -644,7 +693,7 @@ void returnToZero() {
       
       stillRunning = false;
       for (int i = 0; i < NUM_MOTORS; i++) {
-        if (pulPins[i] != -1 && steppers[i].distanceToGo() != 0) {
+        if (motorEnabled[i] && pulPins[i] != -1 && steppers[i].distanceToGo() != 0) {
           steppers[i].run();
           stillRunning = true;
         }
@@ -784,6 +833,13 @@ void jogMotorSerial() {
         Serial.println("Selected: Gripper Servo (for status/zeroing)");
         break;
 
+      case 'f':
+        setMotorEnabled(activeMotorIdx, false);
+        break;
+      case 'F':
+        setMotorEnabled(activeMotorIdx, true);
+        break;
+
       // --- CONFIGURATION ---
       case 'g':
       case 'G':
@@ -858,7 +914,9 @@ void jogMotorSerial() {
           Serial.print("Active Motor Encoder Count: ");
           Serial.print(encoders[activeMotorIdx]->read());
           Serial.print(" | Target Goal: ");
-          Serial.println(targetEncGoal[activeMotorIdx]);
+          Serial.print(targetEncGoal[activeMotorIdx]);
+          Serial.print(" | Motion: ");
+          Serial.println(motorEnabled[activeMotorIdx] ? "ENABLED" : "DISABLED");
         } else {
           Serial.println("No encoder on active motor.");
         }
@@ -974,7 +1032,7 @@ void testAllMotors(int steps, uint8_t direction) {
   long stepTarget = (direction == HIGH) ? steps : -steps;
   
   for (int i = 0; i < NUM_MOTORS; i++) {
-    if (pulPins[i] != -1) steppers[i].move(stepTarget);
+    if (motorEnabled[i] && pulPins[i] != -1) steppers[i].move(stepTarget);
   }
 
   bool stillRunning = true;
@@ -983,7 +1041,7 @@ void testAllMotors(int steps, uint8_t direction) {
     
     stillRunning = false;
     for (int i = 0; i < NUM_MOTORS; i++) {
-      if (pulPins[i] != -1 && steppers[i].distanceToGo() != 0) {
+      if (motorEnabled[i] && pulPins[i] != -1 && steppers[i].distanceToGo() != 0) {
         steppers[i].run();
         stillRunning = true;
       }
