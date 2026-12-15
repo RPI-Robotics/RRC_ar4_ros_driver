@@ -765,7 +765,7 @@ bool doCalibrationRoutine(String& outputMsg, int calJoints[NUM_JOINTS],
     long offsetEnc = lroundf(CAL_OFFSET_DEG[i] * spd * mult);
 
     // If we set to max-at-min, apply offset in the opposite direction
-    long encWrite = base + (ENC_MAX_AT_ANGLE_MIN[i] ? -offsetEnc : offsetEnc);
+    long encWrite = base + (ENC_\MAX_AT_ANGLE_MIN[i] ? -offsetEnc : offsetEnc);
 
     // optional safety clamp
     if (encWrite < 0) encWrite = 0;
