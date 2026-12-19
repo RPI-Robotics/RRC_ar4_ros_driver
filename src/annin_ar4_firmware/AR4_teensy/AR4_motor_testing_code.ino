@@ -61,8 +61,12 @@ Encoder encPosJ6(J6_ENC_BLU, J6_ENC_BRN);
 // Initialize Gripper Servo
 PWMServo gripperServo;
 int currentServoPos = 105; // Default center
-int zeroServoPos = 0;
-int customServoPos = 105;
+const int gripperToggleClosedPos = 0;
+const int gripperToggleOpenPos = 105;
+int zeroConfigServoPos = 0;
+int customConfigServoPos = 105;
+bool zeroConfigServoPosSaved = false;
+bool customConfigServoPosSaved = false;
 int servoJogDegrees = 1;  // Toggles between 1 and 10
 
 // =============================================================================
@@ -205,9 +209,9 @@ void setup() {
   Serial.println("  - / a  : Jog selected Stepper LOW");
   Serial.println("  ] / o  : Jog Gripper Servo HIGH (Open)");
   Serial.println("  [ / k  : Jog Gripper Servo LOW (Close)");
-  Serial.println("  t      : Toggle Gripper between Zero and Custom position");
+  Serial.println("  t      : Toggle Gripper between open and closed");
   Serial.println("  1 to 6 : Select Stepper J1 to J6");
-  Serial.println("  7      : Select Gripper Servo (for printout / zero reset only)");
+  Serial.println("  7      : Select Gripper Servo for status output");
   Serial.println("  f      : Disable selected Stepper motor");
   Serial.println("  F      : Enable selected Stepper motor");
   Serial.println("  n      : Selected Stepper -> OPEN-LOOP (track steps, ignore encoder)");
@@ -220,7 +224,7 @@ void setup() {
   Serial.println("  e      : Print current Active Motor Count/Position & Goal");
   Serial.println("  h      : Print all Hall / limit switch states (J1-J6)");
   Serial.println("  l      : Home selected stepper to its calibration sensor, then zero it");
-  Serial.println("  r      : Reset all Stepper counts/encoders to Zero (gripper if selected)");
+  Serial.println("  r      : Reset all Stepper counts/encoders and save Gripper Zero config");
   Serial.println("  z      : Smoothly return all encoders/steps & servo to Zero");
   Serial.println("  m      : Save current positions as Custom Position");
   Serial.println("  p      : Return all to saved Custom Position");
@@ -791,11 +795,28 @@ void saveCustomPosition() {
   }
   
   // Save servo
-  customServoPos = currentServoPos;
-  Serial.print("Gripper Servo saved at: "); 
-  Serial.println(customServoPos);
+  customConfigServoPos = currentServoPos;
+  customConfigServoPosSaved = true;
+  Serial.print("Gripper marked-position angle saved at: ");
+  Serial.println(customConfigServoPos);
   
   customPosSaved = true;
+}
+
+void moveGripperToSavedPosition(int position, const char* label) {
+  if (currentServoPos == position) {
+    Serial.print("Gripper is already at the saved ");
+    Serial.print(label);
+    Serial.println(" position.");
+    return;
+  }
+
+  currentServoPos = position;
+  gripperServo.write(currentServoPos);
+  Serial.print("Gripper returned to saved ");
+  Serial.print(label);
+  Serial.print(" position: ");
+  Serial.println(currentServoPos);
 }
 
 void returnToCustomPosition() {
@@ -856,10 +877,10 @@ void returnToCustomPosition() {
   }
 
   if (!estopActive) {
-    currentServoPos = customServoPos;
-    gripperServo.write(currentServoPos);
-    Serial.print("Gripper returned to custom position: ");
-    Serial.println(currentServoPos);
+    if (zeroConfigServoPosSaved && customConfigServoPosSaved &&
+        zeroConfigServoPos != customConfigServoPos) {
+      moveGripperToSavedPosition(customConfigServoPos, "marked");
+    }
     Serial.println("All active axes successfully returned to Custom Position.");
     if (activeMotorIdx < NUM_MOTORS) {
       printPositionReadout(activeMotorIdx);
@@ -920,10 +941,10 @@ void returnToZero() {
   }
 
   if (!estopActive) {
-    currentServoPos = zeroServoPos;
-    gripperServo.write(currentServoPos);
-    Serial.print("Gripper returned to zero position: ");
-    Serial.println(currentServoPos);
+    if (zeroConfigServoPosSaved && customConfigServoPosSaved &&
+        zeroConfigServoPos != customConfigServoPos) {
+      moveGripperToSavedPosition(zeroConfigServoPos, "zero");
+    }
     Serial.println("All active axes successfully returned to zero.");
     if (activeMotorIdx < NUM_MOTORS) {
       printPositionReadout(activeMotorIdx);
@@ -1013,12 +1034,12 @@ void jogMotorSerial() {
 
       case 't':
       case 'T':
-        if (currentServoPos == customServoPos) {
-          currentServoPos = zeroServoPos;
-          Serial.print("Toggled Gripper to Zero Position: ");
+        if (currentServoPos == gripperToggleOpenPos) {
+          currentServoPos = gripperToggleClosedPos;
+          Serial.print("Toggled Gripper to closed preset: ");
         } else {
-          currentServoPos = customServoPos;
-          Serial.print("Toggled Gripper to Custom Position: ");
+          currentServoPos = gripperToggleOpenPos;
+          Serial.print("Toggled Gripper to open preset: ");
         }
         gripperServo.write(currentServoPos);
         Serial.println(currentServoPos);
@@ -1135,10 +1156,10 @@ void jogMotorSerial() {
         if (activeMotorIdx == GRIPPER_SEL) {
           Serial.print("Gripper Servo Position: ");
           Serial.print(currentServoPos);
-          Serial.print(" | Zero Pos: ");
-          Serial.print(zeroServoPos);
-          Serial.print(" | Custom Pos: ");
-          Serial.println(customServoPos);
+          Serial.print(" | Zero Config Pos: ");
+          Serial.print(zeroConfigServoPos);
+          Serial.print(" | Marked Config Pos: ");
+          Serial.println(customConfigServoPos);
         } else if (encoders[activeMotorIdx] != nullptr) {
           Serial.print("Active Motor Encoder Count: ");
           Serial.print(encoders[activeMotorIdx]->read());
@@ -1173,11 +1194,10 @@ void jogMotorSerial() {
       case 'r':
       case 'R':
         resetAllMotorsToZero();
-        if (activeMotorIdx == GRIPPER_SEL) {
-          zeroServoPos = currentServoPos;
-          Serial.print("Gripper Servo zero set to current position: ");
-          Serial.println(zeroServoPos);
-        }
+        zeroConfigServoPos = currentServoPos;
+        zeroConfigServoPosSaved = true;
+        Serial.print("Gripper zero-configuration angle saved at: ");
+        Serial.println(zeroConfigServoPos);
         break;
 
       case 'z':
