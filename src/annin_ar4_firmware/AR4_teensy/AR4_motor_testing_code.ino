@@ -217,7 +217,7 @@ void setup() {
   Serial.println("  e      : Print current Active Motor Count/Position & Goal");
   Serial.println("  h      : Print all Hall / limit switch states (J1-J6)");
   Serial.println("  l      : Home selected stepper to its calibration sensor, then zero it");
-  Serial.println("  r      : Reset Active Motor count/servo to Zero");
+  Serial.println("  r      : Reset all Stepper counts/encoders to Zero (gripper if selected)");
   Serial.println("  z      : Smoothly return all encoders/steps & servo to Zero");
   Serial.println("  m      : Save current positions as Custom Position");
   Serial.println("  p      : Return all to saved Custom Position");
@@ -555,6 +555,19 @@ void setMotorEnabled(int motorIdx, bool enabled) {
   Serial.print("J");
   Serial.print(motorIdx + 1);
   Serial.println(enabled ? " enabled." : " disabled; motion commands ignored.");
+}
+
+void resetAllMotorsToZero() {
+  for (int i = 0; i < NUM_MOTORS; i++) {
+    steppers[i].setCurrentPosition(0);
+    if (encoders[i] != nullptr) {
+      encoders[i]->write(0);
+      targetEncGoal[i] = 0;
+      goalInitialized[i] = true;
+    }
+  }
+
+  Serial.println("All Stepper Step Counts, Encoder Counts and Target Goals reset to 0.");
 }
 
 // Switch a single stepper between open-loop (step counting) and closed-loop (encoder) control.
@@ -1157,17 +1170,11 @@ void jogMotorSerial() {
 
       case 'r':
       case 'R':
+        resetAllMotorsToZero();
         if (activeMotorIdx == GRIPPER_SEL) {
           zeroServoPos = currentServoPos;
           Serial.print("Gripper Servo zero set to current position: ");
           Serial.println(zeroServoPos);
-        } else if (encoders[activeMotorIdx] != nullptr) {
-          // Zero both references so the axis is consistent in either loop mode
-          encoders[activeMotorIdx]->write(0);
-          steppers[activeMotorIdx].setCurrentPosition(0);
-          targetEncGoal[activeMotorIdx] = 0;
-          goalInitialized[activeMotorIdx] = true;
-          Serial.println("Active Motor Step Count, Encoder Count and Target Goal reset to 0.");
         }
         break;
 
