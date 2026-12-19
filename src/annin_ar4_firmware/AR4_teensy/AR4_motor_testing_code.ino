@@ -113,11 +113,11 @@ bool motorEnabled[NUM_MOTORS] = {true, true, true, true, true, true};
 // J4 and J5 are open loop due the the RRC's AR4 presently having faulty encoders on that positon
 bool openLoop[NUM_MOTORS] = {false, false, false, true, true, false};
 
-// Custom Position Storage
-// Both the encoder count and the equivalent step count are stored for every axis, so a
-// saved position can be returned to regardless of which mode the axis is in at the time.
+// Saved positions are rebased whenever an axis is zeroed, keeping them relative to its
+// current origin in both encoder and step-count frames.
 long customEncPosition[NUM_MOTORS] = {0, 0, 0, 0, 0, 0};
 long customStepPosition[NUM_MOTORS] = {0, 0, 0, 0, 0, 0};
+long zeroStepPosition[NUM_MOTORS] = {0, 0, 0, 0, 0, 0};
 bool customPosSaved = true;
 
 // --- LIMIT SENSOR / HOMING CONFIG ---
@@ -162,6 +162,7 @@ int activeMotorIdx = 0; // 0-5 for Steppers J1-J6, 6 (GRIPPER_SEL) for Gripper S
 // --- PROTOTYPES ---
 bool checkEstop();
 void safeDelay(unsigned long ms);
+void resetMotorPositionToZero(int motorIdx);
 
 void estopPinISR() {
   estopPinTriggered = true;
@@ -397,11 +398,7 @@ void homeMotor(int i) {
   }
 
   if (result == 0) {
-    // Zeroes both the step counter and the encoder, so it works in either loop mode
-    steppers[i].setCurrentPosition(0);
-    encoders[i]->write(0);
-    targetEncGoal[i] = 0;
-    goalInitialized[i] = true;
+    resetMotorPositionToZero(i);
     Serial.print("J");
     Serial.print(i + 1);
     Serial.println(" homed. Step count, encoder count and goal set to 0.");
@@ -513,6 +510,24 @@ long stepsToEnc(int motorIdx, long steps) {
   return lround((double)steps * encMult[motorIdx]) * encDir[motorIdx];
 }
 
+void resetMotorPositionToZero(int motorIdx) {
+  long stepNow = steppers[motorIdx].currentPosition();
+  long encNow = encoders[motorIdx] != nullptr ? encoders[motorIdx]->read() : 0;
+
+  if (customPosSaved) {
+    customStepPosition[motorIdx] -= stepNow;
+    customEncPosition[motorIdx] -= encNow;
+  }
+
+  steppers[motorIdx].setCurrentPosition(0);
+  zeroStepPosition[motorIdx] = 0;
+  if (encoders[motorIdx] != nullptr) {
+    encoders[motorIdx]->write(0);
+    targetEncGoal[motorIdx] = 0;
+    goalInitialized[motorIdx] = true;
+  }
+}
+
 // Prints the position that matters for the axis' current mode
 void printPositionReadout(int motorIdx) {
   if (motorIdx < 0 || motorIdx >= NUM_MOTORS) return;
@@ -561,12 +576,7 @@ void setMotorEnabled(int motorIdx, bool enabled) {
 
 void resetAllMotorsToZero() {
   for (int i = 0; i < NUM_MOTORS; i++) {
-    steppers[i].setCurrentPosition(0);
-    if (encoders[i] != nullptr) {
-      encoders[i]->write(0);
-      targetEncGoal[i] = 0;
-      goalInitialized[i] = true;
-    }
+    resetMotorPositionToZero(i);
   }
 
   Serial.println("All Stepper Step Counts, Encoder Counts and Target Goals reset to 0.");
@@ -589,10 +599,13 @@ void setOpenLoop(int motorIdx, bool open) {
   Encoder* enc = encoders[motorIdx];
 
   if (open) {
-    // Seed the step counter from the encoder so the step frame and the encoder frame share
-    // the same zero. Zero / saved positions then line up no matter which mode they were set in.
     if (enc != nullptr) {
-      steppers[motorIdx].setCurrentPosition(encToSteps(motorIdx, enc->read()));
+      long previousStepPosition = steppers[motorIdx].currentPosition();
+      long seededStepPosition = encToSteps(motorIdx, enc->read());
+      long frameShift = seededStepPosition - previousStepPosition;
+      steppers[motorIdx].setCurrentPosition(seededStepPosition);
+      customStepPosition[motorIdx] += frameShift;
+      zeroStepPosition[motorIdx] += frameShift;
     }
     openLoop[motorIdx] = true;
 
@@ -765,12 +778,7 @@ void saveCustomPosition() {
     if (encoders[i] != nullptr) {
       long encNow = encoders[i]->read();
       customEncPosition[i] = encNow;
-
-      // Open-loop axes save their real step counter; closed-loop axes save the step
-      // equivalent of the encoder reading (their own step counter includes corrections
-      // and may not share the encoder's zero).
-      customStepPosition[i] = openLoop[i] ? steppers[i].currentPosition()
-                                          : encToSteps(i, encNow);
+      customStepPosition[i] = steppers[i].currentPosition();
 
       Serial.print("J"); Serial.print(i + 1);
       if (openLoop[i]) {
@@ -875,8 +883,8 @@ void returnToZero() {
     if (!motorEnabled[i] || pulPins[i] == -1) continue;
 
     if (openLoop[i]) {
-      // Open-loop: drive to absolute step count 0
-      steppers[i].moveTo(0);
+      // Open-loop: drive to the saved step count for the current zero.
+      steppers[i].moveTo(zeroStepPosition[i]);
       if (steppers[i].distanceToGo() != 0) movedThisCycle = true;
     } else if (encoders[i] != nullptr) {
       long errorTicks = 0 - encoders[i]->read();
