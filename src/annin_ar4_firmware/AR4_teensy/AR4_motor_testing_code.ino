@@ -796,14 +796,6 @@ void returnToCustomPosition() {
   
   Serial.println("Smoothly returning to Custom Position...");
   
-  // Return servo
-  if (!estopActive) {
-    currentServoPos = customServoPos;
-    gripperServo.write(currentServoPos);
-    Serial.print("Gripper returned to custom position: ");
-    Serial.println(currentServoPos);
-  }
-  
   // Closed-loop axes get an encoder goal; open-loop axes use absolute step targets below
   for (int i = 0; i < NUM_MOTORS; i++) {
     if (motorEnabled[i] && !openLoop[i] && encoders[i] != nullptr) {
@@ -854,6 +846,10 @@ void returnToCustomPosition() {
   }
 
   if (!estopActive) {
+    currentServoPos = customServoPos;
+    gripperServo.write(currentServoPos);
+    Serial.print("Gripper returned to custom position: ");
+    Serial.println(currentServoPos);
     Serial.println("All active axes successfully returned to Custom Position.");
     if (activeMotorIdx < NUM_MOTORS) {
       printPositionReadout(activeMotorIdx);
@@ -863,14 +859,6 @@ void returnToCustomPosition() {
 
 void returnToZero() {
   Serial.println("Smoothly returning active encoders/steps and servo to zero...");
-  
-  // // Return servo
-  // if (!estopActive) {
-  //   currentServoPos = zeroServoPos;
-  //   gripperServo.write(currentServoPos);
-  //   Serial.print("Gripper returned to zero position: ");
-  //   Serial.println(currentServoPos);
-  // }
 
   // Closed-loop axes get an encoder goal of 0; open-loop axes move to step count 0 below
   for (int i = 0; i < NUM_MOTORS; i++) {
@@ -922,6 +910,10 @@ void returnToZero() {
   }
 
   if (!estopActive) {
+    currentServoPos = zeroServoPos;
+    gripperServo.write(currentServoPos);
+    Serial.print("Gripper returned to zero position: ");
+    Serial.println(currentServoPos);
     Serial.println("All active axes successfully returned to zero.");
     if (activeMotorIdx < NUM_MOTORS) {
       printPositionReadout(activeMotorIdx);
