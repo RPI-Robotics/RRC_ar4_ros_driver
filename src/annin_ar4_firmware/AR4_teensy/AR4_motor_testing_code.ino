@@ -70,6 +70,7 @@ int servoJogDegrees = 1;  // Toggles between 1 and 10
 // =============================================================================
 bool enableClosedLoopGoal = true;
 bool estopActive = false; // E-Stop State Flag
+volatile bool estopPinTriggered = false;
 
 // Stop correcting when encoder is within this many ticks of the target goal
 const long goalTolerance = 10;
@@ -103,8 +104,18 @@ long targetEncGoal[NUM_MOTORS] = {0, 0, 0, 0, 0, 0};
 bool goalInitialized[NUM_MOTORS] = {false, false, false, false, false, false};
 bool motorEnabled[NUM_MOTORS] = {true, true, true, true, true, true};
 
+// Per-motor OPEN-LOOP mode. When true for a motor:
+//  - no encoder correction is applied to it,
+//  - its position reference is the stepper's own step counter (steppers[i].currentPosition()),
+//  - zero / custom position moves use absolute step counts instead of encoder counts.
+// The encoder is still read and printed for monitoring.
+bool openLoop[NUM_MOTORS] = {false, false, false, false, false, false};
+
 // Custom Position Storage
+// Both the encoder count and the equivalent step count are stored for every axis, so a
+// saved position can be returned to regardless of which mode the axis is in at the time.
 long customEncPosition[NUM_MOTORS] = {0, 0, 0, 0, 0, 0};
+long customStepPosition[NUM_MOTORS] = {0, 0, 0, 0, 0, 0};
 bool customPosSaved = true;
 
 // --- LIMIT SENSOR / HOMING CONFIG ---
@@ -115,9 +126,18 @@ const int limitPins[NUM_MOTORS] = {J1_HALL_PIN, J2_HALL_PIN, J3_HALL_PIN,
 const uint8_t limitActiveState[NUM_MOTORS] = {LOW, LOW, LOW, LOW, LOW, LOW};
 // Direction each axis travels toward its calibration sensor (+1 = HIGH/positive, -1 = LOW).
 // !! Defaults are placeholders: set these for YOUR robot before using 'l'.
-const int8_t homeDir[NUM_MOTORS] = {1, 1, 1, 1, 1, 1};
+// J2 = -1: in the serial log J2's Hall sensor triggered after jogging LOW, i.e. it sits in the negative direction.
+const int8_t homeDir[NUM_MOTORS] = {1, -1, 1, 1, 1, 1};
 float homeSpeed = 800.0;      // steps/sec while homing (slow and constant speed)
 long maxHomeSteps = 20000;    // abort a homing move after this many steps without finding the sensor
+// A sensor must hold its new state this long (ms) before homing accepts it. Rejects noise/glitches
+// (e.g. pickup from the STEP/DIR lines). At 800 steps/s, 10 ms is about 8 steps of travel.
+unsigned long limitConfirmMs = 10;
+
+// Diagnostics from the last runUntilLimit() call
+long lastRunSteps = 0;
+unsigned long lastRunMs = 0;
+int lastGlitches = 0;
 
 // --- RS-485 STATE ---
 long rs485Baud = 9600;
@@ -141,6 +161,10 @@ int activeMotorIdx = 0; // 0-5 for Steppers J1-J6, 6 (GRIPPER_SEL) for Gripper S
 bool checkEstop();
 void safeDelay(unsigned long ms);
 
+void estopPinISR() {
+  estopPinTriggered = true;
+}
+
 void setup() {
   // Limit sensors
   for (int i = 0; i < NUM_MOTORS; i++) {
@@ -149,6 +173,7 @@ void setup() {
 
   // Hardware E-Stop button
   pinMode(ESTOP_PIN, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(ESTOP_PIN), estopPinISR, FALLING);
 
   // Attach servo and set to default
   gripperServo.attach(GRIPPER_PIN);
@@ -182,6 +207,8 @@ void setup() {
   Serial.println("  7      : Select Gripper Servo (for printout / zero reset only)");
   Serial.println("  f      : Disable selected Stepper motor");
   Serial.println("  F      : Enable selected Stepper motor");
+  Serial.println("  n      : Selected Stepper -> OPEN-LOOP (track steps, ignore encoder)");
+  Serial.println("  N      : Selected Stepper -> CLOSED-LOOP (encoder control)");
   Serial.println("  g      : Toggle Servo Jog Increment (1 or 10 degrees)");
   Serial.println("  s[num] : Set stepper jog step count (e.g., s800)");
   Serial.println("  v[num] : Set Max Speed steps/sec (e.g., v4000)");
@@ -191,7 +218,7 @@ void setup() {
   Serial.println("  h      : Print all Hall / limit switch states (J1-J6)");
   Serial.println("  l      : Home selected stepper to its calibration sensor, then zero it");
   Serial.println("  r      : Reset Active Motor count/servo to Zero");
-  Serial.println("  z      : Smoothly return all encoders & servo to Zero");
+  Serial.println("  z      : Smoothly return all encoders/steps & servo to Zero");
   Serial.println("  m      : Save current positions as Custom Position");
   Serial.println("  p      : Return all to saved Custom Position");
   Serial.println("  x      : E-STOP (Immediate Halt) - also triggered by the E-stop button (pin 39)");
@@ -209,25 +236,29 @@ void setup() {
 // =============================================================================
 void triggerEstop(const char* reason) {
   estopActive = true;
+  for (int i = 0; i < NUM_MOTORS; i++) {
+    if (pulPins[i] != -1) {
+      // Cancel queued step motion and hold the encoder at its current position after unlock.
+      steppers[i].setCurrentPosition(steppers[i].currentPosition());
+      if (encoders[i] != nullptr) {
+        targetEncGoal[i] = encoders[i]->read();
+        goalInitialized[i] = true;
+      }
+    }
+  }
+
   Serial.print("\n!!! E-STOP ACTIVATED (");
   Serial.print(reason);
   Serial.println(") !!! Motors halted immediately.");
-  Serial.println("Encoder targets and saved zeros strictly retained.");
+  Serial.println("Active motion canceled; saved positions are retained.");
   Serial.println("Press 'u' to unlock.");
-
-  for (int i = 0; i < NUM_MOTORS; i++) {
-    if (pulPins[i] != -1) {
-      // Zeroes any residual speed so the stepper is fully stopped
-      steppers[i].setCurrentPosition(steppers[i].currentPosition());
-    }
-  }
 }
 
 bool checkEstop() {
   if (estopActive) return true;
 
   // Physical E-Stop button
-  if (digitalRead(ESTOP_PIN) == ESTOP_ACTIVE_STATE) {
+  if (estopPinTriggered || digitalRead(ESTOP_PIN) == ESTOP_ACTIVE_STATE) {
     triggerEstop("hardware button");
     return true;
   }
@@ -274,19 +305,63 @@ void printLimitStatus() {
 // Runs stepper i at constant homing speed in 'dir' until the sensor reaches the
 // wanted state. Returns 0 = reached, 1 = E-stop, 2 = travel limit exceeded,
 // or 3 = motor disabled.
+//
+// The sensor must read the wanted state continuously for limitConfirmMs before it is accepted.
+// A single raw read is not trusted: one noise spike right after the first STEP pulse would
+// otherwise end the move after a step or two, so the axis never visibly moves.
 int runUntilLimit(int i, int dir, bool waitForTrigger) {
+  lastRunSteps = 0;
+  lastRunMs = 0;
+  lastGlitches = 0;
   if (!motorEnabled[i]) return 3;
 
   AccelStepper& s = steppers[i];
   s.setSpeed(dir * homeSpeed);
   long start = s.currentPosition();
+  unsigned long t0 = millis();
 
-  while (limitTriggered(i) != waitForTrigger) {
-    if (checkEstop()) return 1;
-    if (labs(s.currentPosition() - start) >= maxHomeSteps) return 2;
+  bool seen = false;            // sensor currently showing the wanted state
+  unsigned long seenSince = 0;  // when it started showing it
+  int result = 0;
+
+  while (true) {
+    if (checkEstop()) { result = 1; break; }
+    if (labs(s.currentPosition() - start) >= maxHomeSteps) { result = 2; break; }
+
+    if (limitTriggered(i) == waitForTrigger) {
+      if (!seen) {
+        seen = true;
+        seenSince = millis();
+      } else if (millis() - seenSince >= limitConfirmMs) {
+        break; // stable for long enough: accept
+      }
+    } else if (seen) {
+      seen = false;   // flickered back before it was confirmed: treat as noise
+      lastGlitches++;
+    }
+
     s.runSpeed();
   }
-  return 0;
+
+  lastRunSteps = labs(s.currentPosition() - start);
+  lastRunMs = millis() - t0;
+  return result;
+}
+
+void printHomingPhase(const char* label) {
+  Serial.print("-> ");
+  Serial.print(label);
+  Serial.print(": moved ");
+  Serial.print(lastRunSteps);
+  Serial.print(" steps in ");
+  Serial.print(lastRunMs);
+  Serial.print(" ms");
+  if (lastGlitches > 0) {
+    Serial.print(" | rejected ");
+    Serial.print(lastGlitches);
+    Serial.print(" noisy sensor reading(s)");
+  }
+  Serial.println();
 }
 
 void homeMotor(int i) {
@@ -312,19 +387,22 @@ void homeMotor(int i) {
   if (limitTriggered(i)) {
     Serial.println("-> Sensor already active, backing off first...");
     result = runUntilLimit(i, -homeDir[i], false);
+    printHomingPhase("Back-off");
   }
   if (result == 0) {
     result = runUntilLimit(i, homeDir[i], true);
+    printHomingPhase("Approach");
   }
 
   if (result == 0) {
+    // Zeroes both the step counter and the encoder, so it works in either loop mode
     steppers[i].setCurrentPosition(0);
     encoders[i]->write(0);
     targetEncGoal[i] = 0;
     goalInitialized[i] = true;
     Serial.print("J");
     Serial.print(i + 1);
-    Serial.println(" homed. Encoder count and goal set to 0.");
+    Serial.println(" homed. Step count, encoder count and goal set to 0.");
   } else {
     // Hold wherever we ended up so closed-loop doesn't chase a stale target
     steppers[i].setCurrentPosition(steppers[i].currentPosition());
@@ -422,6 +500,36 @@ void pollRS485() {
 // =============================================================================
 // MOTION
 // =============================================================================
+
+// --- Encoder <-> step conversion (same sign/scale convention as predictEncoderDelta) ---
+// encoder ticks = steps * encMult * encDir
+long encToSteps(int motorIdx, long ticks) {
+  return lround((double)ticks * encDir[motorIdx] / encMult[motorIdx]);
+}
+
+long stepsToEnc(int motorIdx, long steps) {
+  return lround((double)steps * encMult[motorIdx]) * encDir[motorIdx];
+}
+
+// Prints the position that matters for the axis' current mode
+void printPositionReadout(int motorIdx) {
+  if (motorIdx < 0 || motorIdx >= NUM_MOTORS) return;
+
+  if (openLoop[motorIdx]) {
+    Serial.print("-> Current Step Count: ");
+    Serial.print(steppers[motorIdx].currentPosition());
+    if (encoders[motorIdx] != nullptr) {
+      Serial.print(" (Encoder, monitor only: ");
+      Serial.print(encoders[motorIdx]->read());
+      Serial.print(")");
+    }
+    Serial.println();
+  } else if (encoders[motorIdx] != nullptr) {
+    Serial.print("-> Current Encoder Count: ");
+    Serial.println(encoders[motorIdx]->read());
+  }
+}
+
 void setMotorEnabled(int motorIdx, bool enabled) {
   if (motorIdx < 0 || motorIdx >= NUM_MOTORS) {
     Serial.println("Motor enable setting applies only to steppers J1-J6.");
@@ -449,6 +557,59 @@ void setMotorEnabled(int motorIdx, bool enabled) {
   Serial.println(enabled ? " enabled." : " disabled; motion commands ignored.");
 }
 
+// Switch a single stepper between open-loop (step counting) and closed-loop (encoder) control.
+void setOpenLoop(int motorIdx, bool open) {
+  if (motorIdx < 0 || motorIdx >= NUM_MOTORS) {
+    Serial.println("Open-loop setting applies only to steppers J1-J6.");
+    return;
+  }
+
+  if (openLoop[motorIdx] == open) {
+    Serial.print("J");
+    Serial.print(motorIdx + 1);
+    Serial.println(open ? " is already open-loop." : " is already closed-loop.");
+    return;
+  }
+
+  Encoder* enc = encoders[motorIdx];
+
+  if (open) {
+    // Seed the step counter from the encoder so the step frame and the encoder frame share
+    // the same zero. Zero / saved positions then line up no matter which mode they were set in.
+    if (enc != nullptr) {
+      steppers[motorIdx].setCurrentPosition(encToSteps(motorIdx, enc->read()));
+    }
+    openLoop[motorIdx] = true;
+
+    Serial.print("J");
+    Serial.print(motorIdx + 1);
+    Serial.print(" set to OPEN-LOOP. Step count seeded to ");
+    Serial.print(steppers[motorIdx].currentPosition());
+    Serial.println("; encoder correction is off for this axis.");
+  } else {
+    openLoop[motorIdx] = false;
+
+    if (enc != nullptr) {
+      // The encoder is the truth again. Report how far open-loop tracking drifted from it.
+      long encNow = enc->read();
+      long predicted = stepsToEnc(motorIdx, steppers[motorIdx].currentPosition());
+      Serial.print("J");
+      Serial.print(motorIdx + 1);
+      Serial.print(" set to CLOSED-LOOP. Open-loop drift (encoder - step-predicted): ");
+      Serial.print(encNow - predicted);
+      Serial.println(" ticks");
+
+      // Hold where the axis really is, same as enabling a motor
+      targetEncGoal[motorIdx] = encNow;
+      goalInitialized[motorIdx] = true;
+    } else {
+      Serial.print("J");
+      Serial.print(motorIdx + 1);
+      Serial.println(" set to CLOSED-LOOP.");
+    }
+  }
+}
+
 long predictEncoderDelta(int motorIdx, int steps, uint8_t direction) {
   int dirSign = (direction == HIGH) ? 1 : -1;
   return lround(steps * encMult[motorIdx]) * dirSign * encDir[motorIdx];
@@ -472,7 +633,8 @@ void maintainEncoderGoals() {
 
   bool movedThisCycle = false;
   for (int i = 0; i < NUM_MOTORS; i++) {
-    if (motorEnabled[i] && encoders[i] != nullptr && pulPins[i] != -1 && goalInitialized[i]) {
+    // Open-loop axes are never corrected from the encoder
+    if (motorEnabled[i] && !openLoop[i] && encoders[i] != nullptr && pulPins[i] != -1 && goalInitialized[i]) {
       long currentPos = encoders[i]->read();
       long errorTicks = targetEncGoal[i] - currentPos;
 
@@ -517,6 +679,24 @@ void moveMotorWithPrediction(int motorIdx, int steps, uint8_t direction) {
   }
 
   Encoder* enc = encoders[motorIdx];
+
+  // --- OPEN-LOOP: just move and let the step counter track position ---
+  if (openLoop[motorIdx]) {
+    Serial.print("-> [OPEN-LOOP] Start Steps: ");
+    Serial.println(steppers[motorIdx].currentPosition());
+
+    stepMotorSmooth(motorIdx, steps, direction);
+
+    Serial.print("-> [OPEN-LOOP] Post-Move Steps: ");
+    Serial.print(steppers[motorIdx].currentPosition());
+    if (enc != nullptr) {
+      Serial.print(" (Encoder, monitor only: ");
+      Serial.print(enc->read());
+      Serial.print(")");
+    }
+    Serial.println();
+    return;
+  }
 
   if (enc != nullptr) {
     long startEnc = enc->read();
@@ -568,9 +748,22 @@ void saveCustomPosition() {
   // Save steppers
   for (int i = 0; i < NUM_MOTORS; i++) {
     if (encoders[i] != nullptr) {
-      customEncPosition[i] = encoders[i]->read();
+      long encNow = encoders[i]->read();
+      customEncPosition[i] = encNow;
+
+      // Open-loop axes save their real step counter; closed-loop axes save the step
+      // equivalent of the encoder reading (their own step counter includes corrections
+      // and may not share the encoder's zero).
+      customStepPosition[i] = openLoop[i] ? steppers[i].currentPosition()
+                                          : encToSteps(i, encNow);
+
       Serial.print("J"); Serial.print(i + 1);
-      Serial.print(" saved at: "); Serial.println(customEncPosition[i]);
+      if (openLoop[i]) {
+        Serial.print(" (open-loop) saved at steps: "); Serial.print(customStepPosition[i]);
+        Serial.print(" (enc: "); Serial.print(customEncPosition[i]); Serial.println(")");
+      } else {
+        Serial.print(" saved at: "); Serial.println(customEncPosition[i]);
+      }
     }
   }
   
@@ -598,8 +791,9 @@ void returnToCustomPosition() {
     Serial.println(currentServoPos);
   }
   
+  // Closed-loop axes get an encoder goal; open-loop axes use absolute step targets below
   for (int i = 0; i < NUM_MOTORS; i++) {
-    if (motorEnabled[i] && encoders[i] != nullptr) {
+    if (motorEnabled[i] && !openLoop[i] && encoders[i] != nullptr) {
       targetEncGoal[i] = customEncPosition[i];
       goalInitialized[i] = true;
     }
@@ -607,7 +801,13 @@ void returnToCustomPosition() {
 
   bool movedThisCycle = false;
   for (int i = 0; i < NUM_MOTORS; i++) {
-    if (motorEnabled[i] && encoders[i] != nullptr && pulPins[i] != -1) {
+    if (!motorEnabled[i] || pulPins[i] == -1) continue;
+
+    if (openLoop[i]) {
+      // Open-loop: drive to the saved absolute step count
+      steppers[i].moveTo(customStepPosition[i]);
+      if (steppers[i].distanceToGo() != 0) movedThisCycle = true;
+    } else if (encoders[i] != nullptr) {
       long errorTicks = customEncPosition[i] - encoders[i]->read();
       
       if (abs(errorTicks) > goalTolerance) {
@@ -642,15 +842,14 @@ void returnToCustomPosition() {
 
   if (!estopActive) {
     Serial.println("All active axes successfully returned to Custom Position.");
-    if (activeMotorIdx < NUM_MOTORS && encoders[activeMotorIdx] != nullptr) {
-      Serial.print("-> Current Encoder Count: ");
-      Serial.println(encoders[activeMotorIdx]->read());
+    if (activeMotorIdx < NUM_MOTORS) {
+      printPositionReadout(activeMotorIdx);
     }
   }
 }
 
 void returnToZero() {
-  Serial.println("Smoothly returning active encoders and servo to zero...");
+  Serial.println("Smoothly returning active encoders/steps and servo to zero...");
   
   // // Return servo
   // if (!estopActive) {
@@ -660,8 +859,9 @@ void returnToZero() {
   //   Serial.println(currentServoPos);
   // }
 
+  // Closed-loop axes get an encoder goal of 0; open-loop axes move to step count 0 below
   for (int i = 0; i < NUM_MOTORS; i++) {
-    if (motorEnabled[i] && encoders[i] != nullptr) {
+    if (motorEnabled[i] && !openLoop[i] && encoders[i] != nullptr) {
       targetEncGoal[i] = 0;
       goalInitialized[i] = true;
     }
@@ -669,7 +869,13 @@ void returnToZero() {
 
   bool movedThisCycle = false;
   for (int i = 0; i < NUM_MOTORS; i++) {
-    if (motorEnabled[i] && encoders[i] != nullptr && pulPins[i] != -1) {
+    if (!motorEnabled[i] || pulPins[i] == -1) continue;
+
+    if (openLoop[i]) {
+      // Open-loop: drive to absolute step count 0
+      steppers[i].moveTo(0);
+      if (steppers[i].distanceToGo() != 0) movedThisCycle = true;
+    } else if (encoders[i] != nullptr) {
       long errorTicks = 0 - encoders[i]->read();
       
       if (abs(errorTicks) > zeroTolerance) {
@@ -704,9 +910,8 @@ void returnToZero() {
 
   if (!estopActive) {
     Serial.println("All active axes successfully returned to zero.");
-    if (activeMotorIdx < NUM_MOTORS && encoders[activeMotorIdx] != nullptr) {
-      Serial.print("-> Current Encoder Count: ");
-      Serial.println(encoders[activeMotorIdx]->read());
+    if (activeMotorIdx < NUM_MOTORS) {
+      printPositionReadout(activeMotorIdx);
     }
   }
 }
@@ -722,8 +927,9 @@ void jogMotorSerial() {
           return;
         }
         estopActive = false;
+        estopPinTriggered = false;
         Serial.println("E-STOP Disabled. System Ready.");
-        Serial.println("Targets restored. Closed-loop will resume if enabled.");
+        Serial.println("Canceled motion will not resume. New commands are enabled.");
       } else if (c == 'e' || c == 'E' || c == 'h' || c == 'H') {
         // Allow readouts
       } else {
@@ -840,6 +1046,14 @@ void jogMotorSerial() {
         setMotorEnabled(activeMotorIdx, true);
         break;
 
+      // --- OPEN / CLOSED LOOP (selected stepper) ---
+      case 'n':
+        setOpenLoop(activeMotorIdx, true);
+        break;
+      case 'N':
+        setOpenLoop(activeMotorIdx, false);
+        break;
+
       // --- CONFIGURATION ---
       case 'g':
       case 'G':
@@ -914,7 +1128,12 @@ void jogMotorSerial() {
           Serial.print("Active Motor Encoder Count: ");
           Serial.print(encoders[activeMotorIdx]->read());
           Serial.print(" | Target Goal: ");
-          Serial.print(targetEncGoal[activeMotorIdx]);
+          if (openLoop[activeMotorIdx]) Serial.print("n/a");
+          else Serial.print(targetEncGoal[activeMotorIdx]);
+          Serial.print(" | Loop: ");
+          Serial.print(openLoop[activeMotorIdx] ? "OPEN" : "CLOSED");
+          Serial.print(" | Step Count: ");
+          Serial.print(steppers[activeMotorIdx].currentPosition());
           Serial.print(" | Motion: ");
           Serial.println(motorEnabled[activeMotorIdx] ? "ENABLED" : "DISABLED");
         } else {
@@ -943,10 +1162,12 @@ void jogMotorSerial() {
           Serial.print("Gripper Servo zero set to current position: ");
           Serial.println(zeroServoPos);
         } else if (encoders[activeMotorIdx] != nullptr) {
+          // Zero both references so the axis is consistent in either loop mode
           encoders[activeMotorIdx]->write(0);
+          steppers[activeMotorIdx].setCurrentPosition(0);
           targetEncGoal[activeMotorIdx] = 0;
           goalInitialized[activeMotorIdx] = true;
-          Serial.println("Active Motor Encoder Count and Target Goal reset to 0.");
+          Serial.println("Active Motor Step Count, Encoder Count and Target Goal reset to 0.");
         }
         break;
 
