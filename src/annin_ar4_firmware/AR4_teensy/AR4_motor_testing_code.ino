@@ -109,7 +109,9 @@ bool motorEnabled[NUM_MOTORS] = {true, true, true, true, true, true};
 //  - its position reference is the stepper's own step counter (steppers[i].currentPosition()),
 //  - zero / custom position moves use absolute step counts instead of encoder counts.
 // The encoder is still read and printed for monitoring.
-bool openLoop[NUM_MOTORS] = {false, false, false, false, false, false};
+
+// J4 and J5 are open loop due the the RRC's AR4 presently having faulty encoders on that positon
+bool openLoop[NUM_MOTORS] = {false, false, false, true, true, false};
 
 // Custom Position Storage
 // Both the encoder count and the equivalent step count are stored for every axis, so a
